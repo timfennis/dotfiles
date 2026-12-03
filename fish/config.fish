@@ -11,6 +11,9 @@ if status is-interactive
     if command -sq eza
         alias ls=eza
     end
+    if command -sq wowpkg
+        wowpkg shell-init fish | source
+    end
 end
 
 function __sync_tmux_session_env --description "Refresh GUI/session vars from tmux when attached"
