@@ -30,3 +30,6 @@
 	sync-force = "!f() { branch=$(git branch --show-current); git fetch origin \"$branch\" && git reset --hard \"origin/$branch\"; }; f"
 [includeIf "gitdir:~/Projects/nos/"]
 	path = /home/tim/Projects/nos/.gitconfig
+[safe]
+	directory = /home/tim/actions-runner/termmo-2/_work/termmo/termmo
+	directory = /home/tim/actions-runner/termmo-2/_work/termmo/termmo
