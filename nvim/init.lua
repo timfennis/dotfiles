@@ -52,10 +52,16 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 -- so it can fetch its prebuilt fuzzy-matcher binary). Unlike the built-in
 -- vim.lsp.completion autotrigger, it pops up while typing plain identifiers,
 -- not just on server trigger characters like `.`.
--- Accept with <C-y>, cancel with <C-e>, navigate with <C-n>/<C-p>,
+-- Accept with <CR> or <C-y>, cancel with <C-e>, navigate with <C-n>/<C-p>,
 -- manual trigger / docs with <C-space>.
 vim.opt.completeopt = { "menu", "menuone", "noselect", "noinsert" }  -- still used by <C-x> modes
 require("blink.cmp").setup({
+  -- Default preset plus <CR> to accept. With nothing selected, `accept` does
+  -- nothing and <CR> falls back to a normal newline.
+  keymap = {
+    preset = "default",
+    ["<CR>"] = { "accept", "fallback" },
+  },
   -- Match the old behaviour: show the menu but don't preselect or auto-insert
   -- the first entry — nothing is chosen until you pick it explicitly.
   completion = {
@@ -119,6 +125,16 @@ local function ndc_run(lines)
   vim.fn.jobstart({ "ndc", "run", "--eval", table.concat(lines, "\n") }, { term = true })
   vim.cmd.wincmd("p")
 end
+
+-- <leader>q closes the run panel (stopping the script if it's still running).
+-- Global, so it also works from inside the panel in normal mode. Because
+-- <leader>qq (quit all) shares the prefix, it fires after 'timeoutlen'.
+vim.keymap.set("n", "<leader>q", function()
+  if ndc_run_buf and vim.api.nvim_buf_is_valid(ndc_run_buf) then
+    vim.api.nvim_buf_delete(ndc_run_buf, { force = true })
+  end
+  ndc_run_buf = nil
+end, { desc = "Close ndc run panel" })
 
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "ndc",
