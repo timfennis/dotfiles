@@ -123,5 +123,6 @@ link_if_installed bartender bartender
 link_if_installed starship starship.toml
 link_if_installed tmux     tmux
 link_if_installed glow     glow
+link_if_installed fl       floe
 
 echo -e "\n${green}${bold}Done!${reset}"

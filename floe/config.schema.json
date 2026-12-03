@@ -1,0 +1,2868 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Config",
+  "type": "object",
+  "properties": {
+    "engine": {
+      "description": "The editing engine: how keys turn into edits. Each engine has a table\nof its own, such as [engine.vim], for its settings and key bindings,\nso changing `name` leaves the other engines' tables as they are.\n\nKey bindings go in [engine.<name>.keys.<table>], on top of the\nengine's defaults. The tables depend on the engine: the Vim engine has\none per mode, such as [engine.vim.keys.normal], the Kakoune engine one\nof single keys per mode or menu, such as [engine.kakoune.keys.user],\nand the plain engine has [engine.plain.keys.edit]. The schema written by\n`fl --sync-config --write` completes the table names.\nKeys use floe's key notation, which is Vim's: \"gg\", \"<C-s>\", \"<A-j>\",\n\"<S-Left>\", \"<Space>\", \"<lt>\", \"<CR>\". A value is an action or a\ncommand by name (`fl --list-actions`), \"none\" to remove a default\nbinding, or a form the engine adds, like the Vim engine's ex\ncommands (\":w\"). For example:\n\n  [engine.vim.keys.normal]\n  \"<C-s>\" = \"write\"\n\n  [engine.vim.keys.insert]\n  \"jk\" = \"normal_mode\"",
+      "default": {
+        "name": "vim"
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/EngineConfig"
+        }
+      ]
+    },
+    "editor": {
+      "description": "Editing behaviour.",
+      "default": {
+        "tab_width": 4,
+        "expand_tab": true,
+        "auto_indent": true,
+        "line_numbers": "hybrid",
+        "scroll_off": 5,
+        "cursor_line": true,
+        "wrap": false,
+        "smooth_scroll": true,
+        "tab_bar": "multiple",
+        "inlay_hints": true,
+        "highlight_uses": true,
+        "semantic_highlighting": true,
+        "tree_width": 30,
+        "rainbow_brackets": true,
+        "match_brackets": true,
+        "flash": 150,
+        "diagnostics": "hybrid",
+        "cursor_jump_flash": true
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/EditorSettings"
+        }
+      ]
+    },
+    "picker": {
+      "description": "Pickers: lists to filter by typing and pick from, such as the open\ndocuments. They work the same in every engine.",
+      "default": {
+        "keys": {}
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/PickerSettings"
+        }
+      ]
+    },
+    "keys": {
+      "description": "The editor's own keys, which work the same in every engine and come\nbefore the engine's: the window keys.",
+      "default": {
+        "window": {}
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/KeySettings"
+        }
+      ]
+    },
+    "commands": {
+      "description": "The command line's commands, which `:` runs by name (and `<C-S-p>` in\nthe plain engine).",
+      "default": {
+        "aliases": {}
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/CommandSettings"
+        }
+      ]
+    },
+    "completion": {
+      "description": "The completion list: what could be typed at the cursor, from the\nlanguage servers and the words in the open documents.",
+      "default": {
+        "auto": true,
+        "min_chars": 2,
+        "words": true
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/CompletionSettings"
+        }
+      ]
+    },
+    "watch": {
+      "description": "Noticing files that change on disk as they change: open documents\nreload (or warn, with unsaved changes), the file tree follows, and\nso does this file. floe uses a share of the system's watches and\npolls what doesn't fit.",
+      "default": {
+        "enabled": true,
+        "budget_share": 0.25,
+        "max_watches": 65536,
+        "poll_critical_ms": 1000,
+        "poll_visible_ms": 2000,
+        "poll_background_ms": 10000,
+        "settle_ms": 50,
+        "max_delay_ms": 300
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/WatchSettings"
+        }
+      ]
+    },
+    "git": {
+      "description": "Showing what changed against git. floe runs the installed `git` to\nread a repository's state, and never changes anything in it.",
+      "default": {
+        "enabled": true,
+        "compare": "head"
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/GitSettings"
+        }
+      ]
+    },
+    "languages": {
+      "description": "Languages, by name: which files are in each, the grammar that\nhighlights it and the language servers that serve it. These change\nthe built-in languages (`fl --list-languages`) or add new ones; a\nsetting left out keeps the built-in one's. For example:\n\n  [languages.rust]\n  servers = [\"rust-analyzer\"]\n\n  [languages.andy-cpp]\n  extensions = [\"ndc\"]",
+      "default": {},
+      "allOf": [
+        {
+          "$ref": "#/definitions/LanguageSettings"
+        }
+      ]
+    },
+    "language_servers": {
+      "description": "Language servers by name, which floe starts for the documents in\nlanguages whose `servers` name them, one per project root. None is\nset up by default. For example:\n\n  [language_servers.rust-analyzer]\n  command = \"rust-analyzer\"\n  root_markers = [\"Cargo.toml\"]\n\n  [languages.rust]\n  servers = [\"rust-analyzer\"]",
+      "default": {},
+      "allOf": [
+        {
+          "$ref": "#/definitions/LanguageServerSettings"
+        }
+      ]
+    },
+    "tree": {
+      "description": "The file tree beside the windows, which shows whenever floe has a\nroot folder (`fl .`). Each tree has a table of its own for its key\nbindings, [tree.<name>.keys], on top of its defaults: single keys\nin floe's key notation, each an action of the tree's, an editor\ncommand (`fl --list-actions`) or \"none\". For example:\n\n  [tree.explorer.keys]\n  \"o\" = \"toggle\"\n  \"<C-p>\" = \"pick_file\"",
+      "default": {
+        "name": "explorer"
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/TreeConfig"
+        }
+      ]
+    },
+    "font": {
+      "description": "The fonts: a monospace one for the text, and one for the tabs and\nstatus bar.",
+      "default": {
+        "family": null,
+        "size": 15.0,
+        "line_height": 1.4,
+        "ui_family": null,
+        "ui_size": 13.0
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/FontConfig"
+        }
+      ]
+    },
+    "cursor": {
+      "description": "How the text cursor is drawn and moves. Its shape is the engine's,\nfor its mode.",
+      "default": {
+        "bar_width": 2.0,
+        "underline_height": 2.0,
+        "blink": true,
+        "glide": true,
+        "trail": true
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/CursorConfig"
+        }
+      ]
+    },
+    "scroll": {
+      "description": "Scrolling with the mouse wheel and the touchpad, in the windows,\nthe file tree and the tab bars.",
+      "default": {
+        "lines": 3,
+        "speed": 1.5
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/ScrollConfig"
+        }
+      ]
+    },
+    "window": {
+      "description": "The window.",
+      "default": {
+        "width": 1000.0,
+        "height": 700.0,
+        "padding": 6.0
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/WindowConfig"
+        }
+      ]
+    },
+    "syntax": {
+      "description": "Tree-sitter syntax highlighting. `fl --list-languages` lists the\nlanguages and their grammars.",
+      "default": {
+        "enabled": true,
+        "grammars": {}
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/SyntaxConfig"
+        }
+      ]
+    },
+    "theme": {
+      "description": "Colours, written \"#rrggbb\" or \"#rrggbbaa\".",
+      "default": {
+        "name": "glacier",
+        "background": "#0b1220",
+        "foreground": "#dce9f5",
+        "cursor": "#d6f1ff",
+        "cursor_secondary": "#8598a6",
+        "cursor_flash": "#d6f1ff",
+        "cursor_text": "#0b1220",
+        "cursor_line": "#141c2a",
+        "selection": "#1c3352",
+        "selection_secondary": "#162740",
+        "search_match": "#3e3e38",
+        "search_current": "#6c674d",
+        "gutter": "#464e5c",
+        "gutter_active": "#7cc8ff",
+        "git_added": "#9cf0c8",
+        "git_changed": "#7cc8ff",
+        "git_deleted": "#ff7a90",
+        "filler": "#313946",
+        "status_bar_background": "#070c17",
+        "status_bar_foreground": "#93a8bf",
+        "tab_bar_background": "#070c17",
+        "tab_foreground": "#6d7682",
+        "tab_hover_background": "#121722",
+        "tab_active_background": "#0b1220",
+        "tab_active_foreground": "#dce9f5",
+        "tab_active_underline": "#7cc8ff",
+        "tab_inactive_underline": "#4a5260",
+        "tab_bar_border": "#161b27",
+        "accent": "#7cc8ff",
+        "overlay_background": "#121c2e",
+        "overlay_border": "#375877",
+        "picker_selected": "#1c3352",
+        "picker_match": "#d6f1ff",
+        "picker_detail": "#778292",
+        "prompt_suggestion": "#636e7e",
+        "mode_text": "#070c17",
+        "error": "#ff7a90",
+        "diagnostic_error": "#ff7a90",
+        "diagnostic_warning": "#f2dc8c",
+        "diagnostic_info": "#7cc8ff",
+        "diagnostic_hint": "#747e8a",
+        "inlay_hint": "#697380",
+        "inlay_hint_background": "#181f2d",
+        "snippet_place": "#5f6875",
+        "use_read": "#222a37",
+        "use_write": "#3c3235",
+        "flash": "#2f4a4a",
+        "bracket_match": "#274058",
+        "tree_background": "#070c17",
+        "tree_foreground": "#93a8bf",
+        "tree_chevron": "#676f7b",
+        "tree_guide": "#1c222d",
+        "tree_selected": "#274058",
+        "tree_current": "#181e29",
+        "git_modified": "#7cc8ff",
+        "git_added_file": "#9cf0c8",
+        "git_untracked": "#ffb38a",
+        "git_ignored": "#525965",
+        "git_conflicted": "#ff7a90",
+        "mode": {
+          "command": "#f2dc8c",
+          "default": "#7cc8ff",
+          "insert": "#8ff0f0",
+          "normal": "#7cc8ff",
+          "visual": "#c4b2ff"
+        },
+        "syntax": {
+          "attribute": "#c9b4ff",
+          "boolean": "#c9b4ff",
+          "character": "#a6efc8",
+          "comment": "#5d7590",
+          "constant": "#c9b4ff",
+          "constant.builtin": "#c9b4ff",
+          "constructor": "#eef5ff",
+          "embedded": "#dce9f5",
+          "escape": "#ffb3d1",
+          "function": "#8ff0f0",
+          "function.macro": "#ffb3d1",
+          "keyword": "#6fb8ff",
+          "label": "#ffb3d1",
+          "markup.heading": "#6fb8ff",
+          "markup.link": "#8ff0f0",
+          "markup.raw": "#a6efc8",
+          "module": "#eef5ff",
+          "namespace": "#eef5ff",
+          "number": "#c9b4ff",
+          "operator": "#8fb4d8",
+          "property": "#a4c8e6",
+          "punctuation": "#61789a",
+          "punctuation.bracket.rainbow.1": "#7cc8ff",
+          "punctuation.bracket.rainbow.2": "#c4b2ff",
+          "punctuation.bracket.rainbow.3": "#8ff0f0",
+          "punctuation.bracket.rainbow.4": "#eef5ff",
+          "punctuation.bracket.rainbow.5": "#9cf0c8",
+          "punctuation.bracket.rainbow.6": "#ffb3d1",
+          "punctuation.special": "#6fb8ff",
+          "string": "#a6efc8",
+          "string.escape": "#ffb3d1",
+          "string.special": "#ffb3d1",
+          "tag": "#6fb8ff",
+          "text.literal": "#a6efc8",
+          "text.reference": "#eef5ff",
+          "text.title": "#8ff0f0",
+          "text.uri": "#8ff0f0",
+          "type": "#eef5ff",
+          "variable.builtin": "#ff94ab",
+          "variable.parameter": "#cfe0f2"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/Theme"
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "EngineConfig": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Which engine to use. The schema written by `fl --sync-config --write`\nlists the ones this build has.",
+          "type": "string",
+          "default": "vim",
+          "enum": [
+            "vim",
+            "kakoune",
+            "plain"
+          ]
+        },
+        "vim": {
+          "properties": {
+            "timeout": {
+              "description": "How long a key sequence that could go on (`jk` bound in insert mode,\nafter `j`) waits for its next key, in milliseconds, before the keys\nso far count on their own. 0 waits for ever.",
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0,
+              "default": 1000
+            },
+            "clipboard": {
+              "description": "Where yanks, deletes and `p` without a register name go: \"registers\"\nkeeps them in floe, and only `\"+` and `\"*` reach the system\nclipboard; \"system\" makes them all use the system clipboard, as\nVim's clipboard=unnamedplus.",
+              "default": "registers",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/VimClipboard"
+                }
+              ]
+            },
+            "search": {
+              "description": "How `/`, `?`, `n` and `N` read what you search for: a regex, with\nsmart case, unless it says otherwise.",
+              "default": {},
+              "allOf": [
+                {
+                  "$ref": "#/definitions/SearchSettings"
+                }
+              ]
+            },
+            "keys": {
+              "type": "object",
+              "description": "Key bindings of the vim engine, on top of its defaults.",
+              "properties": {
+                "normal": {
+                  "description": "Normal mode.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/vim-bindings"
+                    }
+                  ]
+                },
+                "visual": {
+                  "description": "Visual and visual-line mode.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/vim-bindings"
+                    }
+                  ]
+                },
+                "operator": {
+                  "description": "After an operator such as d, while it waits for a motion or text object.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/vim-bindings"
+                    }
+                  ]
+                },
+                "insert": {
+                  "description": "Insert mode.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/vim-bindings"
+                    }
+                  ]
+                },
+                "command": {
+                  "description": "The : command line.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/vim-bindings"
+                    }
+                  ]
+                },
+                "motion": {
+                  "description": "Normal, visual and operator at once, for motions.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/vim-bindings"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "description": "Settings and key bindings of the vim engine."
+        },
+        "kakoune": {
+          "properties": {
+            "clipboard": {
+              "description": "Where yanks, deletes and pastes without a register name go:\n\"registers\" keeps them in floe's `\"` register, as Kakoune does, and\nonly the clipboard keys under `<space>` reach the system clipboard;\n\"system\" makes the `\"` register the system clipboard.",
+              "default": "registers",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/KakouneClipboard"
+                }
+              ]
+            },
+            "search": {
+              "description": "How `/`, `?`, `n`, `N`, `s`, `S`, `<a-k>` and `<a-K>` read what you\nsearch for: a regex, case \"sensitive\" as in Kakoune, unless it\nsays otherwise.",
+              "default": {},
+              "allOf": [
+                {
+                  "$ref": "#/definitions/SearchSettings"
+                }
+              ]
+            },
+            "keys": {
+              "type": "object",
+              "description": "Key bindings of the kakoune engine, on top of its defaults.",
+              "properties": {
+                "normal": {
+                  "description": "Normal mode.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/kakoune-bindings"
+                    }
+                  ]
+                },
+                "insert": {
+                  "description": "Insert mode.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/kakoune-bindings"
+                    }
+                  ]
+                },
+                "goto": {
+                  "description": "After g or G, the goto menu.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/kakoune-bindings"
+                    }
+                  ]
+                },
+                "view": {
+                  "description": "After v or V, the view menu.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/kakoune-bindings"
+                    }
+                  ]
+                },
+                "object": {
+                  "description": "After <a-i>, <a-a>, [, ], { or }, the object to select.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/kakoune-bindings"
+                    }
+                  ]
+                },
+                "user": {
+                  "description": "After <space>, your own bindings.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/kakoune-bindings"
+                    }
+                  ]
+                },
+                "prompt": {
+                  "description": "In a prompt, such as the search's after / or ?.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/kakoune-bindings"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "description": "Settings and key bindings of the kakoune engine."
+        },
+        "plain": {
+          "properties": {
+            "search": {
+              "description": "How Find (`<C-f>`) and `<F3>` read what you look for: the text as\ntyped, with smart case, unless it says otherwise.",
+              "default": {},
+              "allOf": [
+                {
+                  "$ref": "#/definitions/SearchSettings"
+                }
+              ]
+            },
+            "keys": {
+              "type": "object",
+              "description": "Key bindings of the plain engine, on top of its defaults.",
+              "properties": {
+                "edit": {
+                  "description": "Every binding; each one is a single key.",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/plain-bindings"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "description": "Settings and key bindings of the plain engine."
+        }
+      },
+      "additionalProperties": false
+    },
+    "EditorSettings": {
+      "description": "Editor settings that aren't the engine's business. This is the config\nfile's `[editor]` section as it is (ADR 0006): the doc comments are user\ndocumentation, written into synced config files.",
+      "type": "object",
+      "properties": {
+        "tab_width": {
+          "description": "Columns per tab stop and per indent level.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 4
+        },
+        "expand_tab": {
+          "description": "Indent with spaces rather than tab characters.",
+          "type": "boolean",
+          "default": true
+        },
+        "auto_indent": {
+          "description": "A new line copies the indentation of the line it was opened from.",
+          "type": "boolean",
+          "default": true
+        },
+        "line_numbers": {
+          "description": "Line numbers in the gutter. \"hybrid\" shows relative numbers, with the\nabsolute number on the cursor line.",
+          "default": "hybrid",
+          "allOf": [
+            {
+              "$ref": "#/definitions/LineNumbers"
+            }
+          ]
+        },
+        "scroll_off": {
+          "description": "Lines kept visible above and below the cursor.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 5
+        },
+        "cursor_line": {
+          "description": "Highlight the line the cursor is on.",
+          "type": "boolean",
+          "default": true
+        },
+        "wrap": {
+          "description": "Wrap lines wider than the window onto the rows below, after a blank\nwhere there is one, rather than scrolling sideways. Toggle Wrap turns\nit off and on.",
+          "type": "boolean",
+          "default": false
+        },
+        "smooth_scroll": {
+          "description": "Glide rather than jump when keys move the view (`<C-d>`, `zz`, a\nsearch off screen) and when the mouse wheel turns a notch, in the\nwindows and the file tree. A jump of more than half a window glides\nonly its last half.",
+          "type": "boolean",
+          "default": true
+        },
+        "tab_bar": {
+          "description": "A bar at the top with a tab for each open document. \"multiple\" shows\nit while more than one is open.",
+          "default": "multiple",
+          "allOf": [
+            {
+              "$ref": "#/definitions/TabBar"
+            }
+          ]
+        },
+        "inlay_hints": {
+          "description": "Show the inlay hints language servers give: inferred types,\nparameter names. Toggle Inlay Hints turns them off and on.",
+          "type": "boolean",
+          "default": true
+        },
+        "highlight_uses": {
+          "description": "Highlight the other uses of the name at the cursor, as language\nservers find them. Toggle Highlight Uses turns it off and on.",
+          "type": "boolean",
+          "default": true
+        },
+        "semantic_highlighting": {
+          "description": "Colour names as language servers know them (a parameter, a\nmethod, a mutable variable), over the syntax's colours. Toggle\nSemantic Highlighting turns it off and on.",
+          "type": "boolean",
+          "default": true
+        },
+        "tree_width": {
+          "description": "How wide the file tree is, in columns. It shows beside the windows\nwhenever floe has a root folder (`fl .`); Toggle File Tree hides it.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 30
+        },
+        "rainbow_brackets": {
+          "description": "Colour brackets by how deeply they are nested, in files with a\ngrammar. Toggle Rainbow Brackets turns it off and on.",
+          "type": "boolean",
+          "default": true
+        },
+        "match_brackets": {
+          "description": "Mark the bracket at the cursor and its pair, at every cursor.",
+          "type": "boolean",
+          "default": true
+        },
+        "flash": {
+          "description": "How long text flashes when it is copied or pasted (Vim's `y` and\n`p`, `<C-c>` and `<C-v>` in the plain engine), in milliseconds; 0\ndoesn't flash it.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 150
+        },
+        "diagnostics": {
+          "description": "Diagnostics' messages on rows under their line: \"hybrid\" in full on\nthe lines with a cursor and as one-row pills on other lines with an\nerror or a warning; \"cursor\" only on the lines with a cursor; \"all\"\nin full on every line (errors and warnings away from the cursors);\n\"off\" for none.",
+          "default": "hybrid",
+          "allOf": [
+            {
+              "$ref": "#/definitions/DiagnosticRows"
+            }
+          ]
+        },
+        "cursor_jump_flash": {
+          "description": "Flash where the cursor lands after a jump: Vim's `G`, `n` or `%`, go\nto definition, a pick, another document shown. Only a jump further\nthan the window is high, and never paging (`<C-d>`) or a count.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "LineNumbers": {
+      "description": "How lines are numbered in the gutter.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "off",
+            "absolute"
+          ]
+        },
+        {
+          "description": "Distance from the cursor line.",
+          "type": "string",
+          "const": "relative"
+        },
+        {
+          "description": "Relative, with the absolute number on the cursor line.",
+          "type": "string",
+          "const": "hybrid"
+        }
+      ]
+    },
+    "TabBar": {
+      "description": "When the tab bar shows.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "never",
+            "always"
+          ]
+        },
+        {
+          "description": "While its window has more than one document, or there is more than\none window.",
+          "type": "string",
+          "const": "multiple"
+        }
+      ]
+    },
+    "DiagnosticRows": {
+      "description": "Which lines show their diagnostics' messages on rows under them.",
+      "type": "string",
+      "enum": [
+        "off",
+        "cursor",
+        "hybrid",
+        "all"
+      ]
+    },
+    "PickerSettings": {
+      "description": "The config file's `[picker]` section (ADR 0006).",
+      "type": "object",
+      "properties": {
+        "keys": {
+          "description": "Keys while a picker is open, on top of the defaults, the same for\nevery engine. A key (one, in floe's key notation) maps to an action:\nnext and previous (the match above and below the selected one, as the\nlist grows up from the query), next_page, previous_page, first,\naccept, cancel, and for the query left, right, word_left,\nword_right, start, end, backspace, delete, delete_word_before,\ndelete_to_start, paste, and insert_register (the next key names\nthe register). The command line uses them too. \"none\" removes a\ndefault. Other keys without Ctrl or Alt type into the query. For\nexample:\n\n  [picker.keys]\n  \"<C-l>\" = \"accept\"",
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "next",
+              "previous",
+              "next_page",
+              "previous_page",
+              "first",
+              "accept",
+              "cancel",
+              "left",
+              "right",
+              "word_left",
+              "word_right",
+              "start",
+              "end",
+              "backspace",
+              "delete",
+              "delete_word_before",
+              "delete_to_start",
+              "paste",
+              "insert_register",
+              "none"
+            ]
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "KeySettings": {
+      "description": "The config file's `[keys]` section (ADR 0006).",
+      "type": "object",
+      "properties": {
+        "window": {
+          "description": "Keys for the windows, on top of the defaults (Vim's: `<C-w>v`\nsplits right, `<C-w>h` moves left, `<C-w>ml` moves the tab right,\nand so on), the same in every engine. They come before the\nengine's keys, so a sequence bound here is never the engine's. A\nkey sequence, in floe's key notation, maps to one of the editor's\ncommands by name (`fl --list-actions`); \"none\" removes a default.\nFor example:\n\n  [keys.window]\n  \"<C-w>|\" = \"split_right\"\n  \"<C-w>q\" = \"none\"",
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "write",
+              "write_all",
+              "quit",
+              "quit_all",
+              "write_and_quit",
+              "write_all_and_quit",
+              "open_file",
+              "open_config",
+              "theme",
+              "command_line",
+              "reload_file",
+              "new_document",
+              "next_document",
+              "previous_document",
+              "switch_document",
+              "pick_file",
+              "search_in_folder",
+              "focus_tree",
+              "toggle_tree",
+              "open_parent_directory",
+              "close_document",
+              "watch_status",
+              "list_documents",
+              "split_right",
+              "split_down",
+              "close_window",
+              "only_window",
+              "focus_left",
+              "focus_down",
+              "focus_up",
+              "focus_right",
+              "focus_next_window",
+              "focus_previous_window",
+              "move_tab_left",
+              "move_tab_down",
+              "move_tab_up",
+              "move_tab_right",
+              "grow_window_height",
+              "shrink_window_height",
+              "grow_window_width",
+              "shrink_window_width",
+              "equalize_windows",
+              "goto_definition",
+              "goto_declaration",
+              "goto_type_definition",
+              "goto_implementation",
+              "find_references",
+              "document_symbols",
+              "workspace_symbols",
+              "rename_symbol",
+              "code_actions",
+              "format_document",
+              "format_selection",
+              "toggle_comment",
+              "complete",
+              "signature_help",
+              "toggle_inlay_hints",
+              "hover",
+              "jump_back",
+              "jump_forward",
+              "toggle_semantic_highlighting",
+              "toggle_rainbow_brackets",
+              "toggle_wrap",
+              "toggle_highlight_uses",
+              "next_use",
+              "previous_use",
+              "select_uses",
+              "next_diagnostic",
+              "previous_diagnostic",
+              "show_diagnostic",
+              "related_locations",
+              "restart_language_server",
+              "stop_language_server",
+              "language_server_log",
+              "none"
+            ]
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "CommandSettings": {
+      "description": "The config file's `[commands]` section (ADR 0006).",
+      "type": "object",
+      "properties": {
+        "aliases": {
+          "description": "Your own short names for commands, to type at the command line: an\nalias, and the command's name (`fl --list-actions` lists them). They\nwork in every engine, and come before the engine's own. For example:\n\n  [commands.aliases]\n  wa = \"write_all\"\n  nh = \"clear_search_highlight\"",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "CompletionSettings": {
+      "description": "The config file's `[completion]` section (ADR 0006).",
+      "type": "object",
+      "properties": {
+        "auto": {
+          "description": "Open the completion list while typing: after `min_chars` chars of a\nword, or a char the language server names (`.` in Rust). Without\nit, only Complete (`<C-Space>`) opens it.",
+          "type": "boolean",
+          "default": true
+        },
+        "min_chars": {
+          "description": "How many chars of a word open the list while typing.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 2
+        },
+        "words": {
+          "description": "Offer the words in the open documents too, after the language\nserver's suggestions.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "WatchSettings": {
+      "description": "The config file's `[watch]` section: how floe notices files changing on\ndisk. As it is (ADR 0006): the doc comments are user documentation.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Notice files changing on disk as they change. Off, floe looks only\nwhen its window gets the focus back, when you switch to a document\nand before writing one.",
+          "type": "boolean",
+          "default": true
+        },
+        "budget_share": {
+          "description": "The share of the system's watches (`fs.inotify.max_user_watches`,\nshared by every program you run) floe may use, from 0 to 1 (outside\nthat, the nearer end). What doesn't fit is polled.",
+          "type": "number",
+          "format": "double",
+          "default": 0.25
+        },
+        "max_watches": {
+          "description": "The most watches floe uses, whatever the system allows.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 65536
+        },
+        "poll_critical_ms": {
+          "description": "How often, in milliseconds, floe looks at a folder it can't watch\nthat holds an open document or the config file; no more often than\nevery 100 ms, whatever is set. A big folder is looked at less often.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 1000
+        },
+        "poll_visible_ms": {
+          "description": "The same, for a folder the file tree shows.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 2000
+        },
+        "poll_background_ms": {
+          "description": "The same, for what a language server asked to watch.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 10000
+        },
+        "settle_ms": {
+          "description": "How long, in milliseconds, a burst of changes must go quiet before\nfloe acts on it.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 50
+        },
+        "max_delay_ms": {
+          "description": "The longest, in milliseconds, floe waits for a burst to go quiet;\nnever less than `settle_ms`.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 300
+        }
+      },
+      "additionalProperties": false
+    },
+    "GitSettings": {
+      "description": "Showing what changed against git: the config file's `[git]` section\n(ADR 0006).",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Follow the git repositories that hold the open files and the folders\nthe file tree shows, to show what changed. Off, floe runs no git.",
+          "type": "boolean",
+          "default": true
+        },
+        "compare": {
+          "description": "What changes are shown against: \"head\", the last commit (what you\nchanged since you committed, whether staged or not), or \"index\",\nwhat is staged (what you haven't staged yet).",
+          "default": "head",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Compare"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Compare": {
+      "description": "What a file's changes are shown against.",
+      "oneOf": [
+        {
+          "description": "The last commit.",
+          "type": "string",
+          "const": "head"
+        },
+        {
+          "description": "What is staged.",
+          "type": "string",
+          "const": "index"
+        }
+      ]
+    },
+    "LanguageSettings": {
+      "description": "The config's `[languages]` section: languages by name, each changing\nthe built-in one of that name, or adding one. As it is (ADR 0006): the\ndoc comments are user documentation.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/LanguageConfig"
+      }
+    },
+    "LanguageConfig": {
+      "description": "One language in `[languages.<name>]`. A setting left out keeps the\nbuilt-in language's.",
+      "type": "object",
+      "properties": {
+        "extensions": {
+          "description": "File extensions, without the dot. Replaces the built-in ones: list\nthem too to add one.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": null
+        },
+        "filenames": {
+          "description": "Exact file names, such as \"Makefile\".",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": null
+        },
+        "grammar": {
+          "description": "The tree-sitter grammar that highlights it, by name\n(`fl --list-languages` lists them). Unset: the language's own name.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "enum": [
+            "bash",
+            "c",
+            "css",
+            "go",
+            "html",
+            "javascript",
+            "json",
+            "markdown",
+            "markdown_inline",
+            "php",
+            "python",
+            "rust",
+            "toml",
+            "typescript",
+            "tsx",
+            "yaml",
+            "andy-cpp"
+          ]
+        },
+        "language_id": {
+          "description": "The name language servers know it by. Unset: the language's own\nname, or the usual one for a built-in language (\"shellscript\" for\nbash).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "servers": {
+          "description": "The language servers that serve it, by their names in\n[language_servers], in order: where several can do something, the\nfirst one does.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "default": null
+        },
+        "format_on_write": {
+          "description": "Format a document with its language server before writing it. A\nwrite waits a second at most for the formatting, then writes as it\nis.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        },
+        "comment": {
+          "description": "How Toggle Comment comments a line out: the line comment, such as\n\"//\" or \"#\", or, for a language whose comments must be closed, the\nopening and closing marks, such as [\"<!--\", \"-->\"]. \"\" for none.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/CommentSetting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "CommentSetting": {
+      "description": "A language's comment, as `[languages.<name>] comment` gives it.",
+      "anyOf": [
+        {
+          "description": "A line comment: \"//\".",
+          "type": "string"
+        },
+        {
+          "description": "Opening and closing marks: [\"<!--\", \"-->\"].",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
+    },
+    "LanguageServerSettings": {
+      "description": "Language servers by name, as `[languages.<name>] servers` names them.\nNone is set up by default. For example:\n\n  [language_servers.rust-analyzer]\n  command = \"rust-analyzer\"\n  root_markers = [\"Cargo.toml\"]\n\n  [languages.rust]\n  servers = [\"rust-analyzer\"]",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/ServerConfig"
+      }
+    },
+    "ServerConfig": {
+      "description": "One language server.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "description": "The program to run: a name to find on the PATH, or a path.",
+          "type": "string",
+          "default": ""
+        },
+        "args": {
+          "description": "Its arguments.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "root_markers": {
+          "description": "Files or directories that mark a project's root, such as\n\"Cargo.toml\". A file's root is the outermost directory holding one,\nwithin the git repository around it (the nearest one outside a\nrepository); without any, the file's own directory. One server runs\nper root.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "environment": {
+          "description": "Environment variables to run it with.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "settings": {
+          "description": "Settings the server asks for, by section, as its documentation\ngives them. For example:\n\n  settings = { rust-analyzer = { check = { command = \"clippy\" } } }",
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        },
+        "init_options": {
+          "description": "Options the server takes when it starts (its initialization\noptions), as its documentation gives them.",
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "TreeConfig": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Which file tree to use. The schema lists the ones this build has.",
+          "type": "string",
+          "default": "explorer",
+          "enum": [
+            "explorer"
+          ]
+        },
+        "explorer": {
+          "type": "object",
+          "description": "The explorer tree's key bindings.",
+          "properties": {
+            "keys": {
+              "type": "object",
+              "description": "Key bindings of the explorer tree, on top of its defaults: single keys in floe's key notation (\"j\", \"<C-d>\", \"<Enter>\").",
+              "additionalProperties": {
+                "description": "An action of the tree's or an editor command (fl --list-actions), or \"none\" to remove a default binding.",
+                "enum": [
+                  "down",
+                  "up",
+                  "first",
+                  "last",
+                  "page_down",
+                  "page_up",
+                  "half_page_down",
+                  "half_page_up",
+                  "open",
+                  "toggle",
+                  "close",
+                  "leave",
+                  "command_line",
+                  "refresh",
+                  "create",
+                  "create_folder",
+                  "rename",
+                  "delete",
+                  "cut",
+                  "copy",
+                  "paste",
+                  "write",
+                  "write_all",
+                  "quit",
+                  "quit_all",
+                  "write_and_quit",
+                  "write_all_and_quit",
+                  "open_file",
+                  "open_config",
+                  "theme",
+                  "command_line",
+                  "reload_file",
+                  "new_document",
+                  "next_document",
+                  "previous_document",
+                  "switch_document",
+                  "pick_file",
+                  "search_in_folder",
+                  "focus_tree",
+                  "toggle_tree",
+                  "open_parent_directory",
+                  "close_document",
+                  "watch_status",
+                  "list_documents",
+                  "split_right",
+                  "split_down",
+                  "close_window",
+                  "only_window",
+                  "focus_left",
+                  "focus_down",
+                  "focus_up",
+                  "focus_right",
+                  "focus_next_window",
+                  "focus_previous_window",
+                  "move_tab_left",
+                  "move_tab_down",
+                  "move_tab_up",
+                  "move_tab_right",
+                  "grow_window_height",
+                  "shrink_window_height",
+                  "grow_window_width",
+                  "shrink_window_width",
+                  "equalize_windows",
+                  "goto_definition",
+                  "goto_declaration",
+                  "goto_type_definition",
+                  "goto_implementation",
+                  "find_references",
+                  "document_symbols",
+                  "workspace_symbols",
+                  "rename_symbol",
+                  "code_actions",
+                  "format_document",
+                  "format_selection",
+                  "toggle_comment",
+                  "complete",
+                  "signature_help",
+                  "toggle_inlay_hints",
+                  "hover",
+                  "jump_back",
+                  "jump_forward",
+                  "toggle_semantic_highlighting",
+                  "toggle_rainbow_brackets",
+                  "toggle_wrap",
+                  "toggle_highlight_uses",
+                  "next_use",
+                  "previous_use",
+                  "select_uses",
+                  "next_diagnostic",
+                  "previous_diagnostic",
+                  "show_diagnostic",
+                  "related_locations",
+                  "restart_language_server",
+                  "stop_language_server",
+                  "language_server_log",
+                  "none"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "FontConfig": {
+      "type": "object",
+      "properties": {
+        "family": {
+          "description": "An installed font family for the text. Unset uses the system's\nmonospace font.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "JetBrains Mono"
+          ],
+          "default": null
+        },
+        "size": {
+          "description": "Font size in pixels.",
+          "type": "number",
+          "format": "double",
+          "default": 15.0
+        },
+        "line_height": {
+          "description": "Line height as a multiple of the font size.",
+          "type": "number",
+          "format": "double",
+          "default": 1.4
+        },
+        "ui_family": {
+          "description": "An installed font family for the tabs and status bar. Unset uses\nInter, which comes with floe.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "Noto Sans"
+          ],
+          "default": null
+        },
+        "ui_size": {
+          "description": "Size of the tabs' and status bar's font in pixels.",
+          "type": "number",
+          "format": "double",
+          "default": 13.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "CursorConfig": {
+      "type": "object",
+      "properties": {
+        "bar_width": {
+          "description": "How wide the bar cursor is, in pixels (Vim's insert mode, the plain\nengine). It stays inside its cell.",
+          "type": "number",
+          "format": "float",
+          "default": 2.0
+        },
+        "underline_height": {
+          "description": "How high the underline cursor is, in pixels (Vim's, while an\noperator waits for its motion). It stays inside its cell.",
+          "type": "number",
+          "format": "float",
+          "default": 2.0
+        },
+        "blink": {
+          "description": "Blink the cursor while keys go to it: solid again at every key, and\nfor good after 10 seconds without one.",
+          "type": "boolean",
+          "default": true
+        },
+        "glide": {
+          "description": "Glide the cursor to where it moves, rather than jump: every cursor,\nthe next cell along a row (typing) excepted.",
+          "type": "boolean",
+          "default": true
+        },
+        "trail": {
+          "description": "While it glides, the cursor smears behind its leading edge, as\nNeovide's does.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "ScrollConfig": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "description": "Rows scrolled per mouse-wheel notch, gliding in over a few frames.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 3
+        },
+        "speed": {
+          "description": "How far the touchpad scrolls for how far the fingers move: 1 moves\nthe text as far as the fingers, 2 twice as far.",
+          "type": "number",
+          "format": "float",
+          "default": 1.5
+        }
+      },
+      "additionalProperties": false
+    },
+    "WindowConfig": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "description": "Initial width in pixels.",
+          "type": "number",
+          "format": "double",
+          "default": 1000.0
+        },
+        "height": {
+          "description": "Initial height in pixels.",
+          "type": "number",
+          "format": "double",
+          "default": 700.0
+        },
+        "padding": {
+          "description": "Space between the window edge and the text, in pixels.",
+          "type": "number",
+          "format": "double",
+          "default": 6.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "SyntaxConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Highlight syntax with tree-sitter.",
+          "type": "boolean",
+          "default": true
+        },
+        "grammars": {
+          "description": "Grammars compiled to shared libraries somewhere other than\ngrammars/<name>.so in the config directory, by name. A path is\nrelative to the config directory unless absolute or starting with\n\"~/\". A grammar needs a highlight query at\nqueries/<name>/highlights.scm, and a language that uses it, for\nexample:\n\n  [syntax.grammars]\n  andy-cpp = \"~/src/andy-cpp/grammar.so\"\n\n  [languages.andy-cpp]\n  extensions = [\"ndc\"]",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "Theme": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The theme to start from: a built-in one (`fl --list-themes` lists\nthem) or one of your own, `themes/<name>.toml` in this file's\nfolder, which holds this table's keys. The other keys here change\nits colours one by one. `:theme <name>` switches to another until\nfloe quits.",
+          "type": "string",
+          "default": "glacier",
+          "examples": [
+            "glacier",
+            "frost",
+            "whiteout",
+            "snow",
+            "afterglow",
+            "abyss",
+            "forge",
+            "ink",
+            "slate"
+          ]
+        },
+        "background": {
+          "description": "Editor background.",
+          "default": "#0b1220",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "foreground": {
+          "description": "Text without a syntax colour.",
+          "default": "#dce9f5",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "cursor": {
+          "description": "The primary cursor. Its shape (block, bar, underline) is up to the\nediting engine and its mode.",
+          "default": "#d6f1ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "cursor_secondary": {
+          "description": "Every other cursor, when there are several.",
+          "default": "#8598a6",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "cursor_flash": {
+          "description": "The glow where the cursor lands after a jump.",
+          "default": "#d6f1ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "cursor_text": {
+          "description": "Text under a block cursor whose syntax colour doesn't read on the\ncursor (a contrast under 3:1), and text with no syntax colour.",
+          "default": "#0b1220",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "cursor_line": {
+          "description": "Background of the cursor line, when editor.cursor_line is on.",
+          "default": "#141c2a",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "selection": {
+          "description": "Background of the primary selection.",
+          "default": "#1c3352",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "selection_secondary": {
+          "description": "Background of every other selection.",
+          "default": "#162740",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "search_match": {
+          "description": "Background of the search's matches.",
+          "default": "#3e3e38",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "search_current": {
+          "description": "Background of the match the primary cursor is on.",
+          "default": "#6c674d",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "gutter": {
+          "description": "Line numbers.",
+          "default": "#464e5c",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "gutter_active": {
+          "description": "The cursor line's number.",
+          "default": "#7cc8ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "git_added": {
+          "description": "The gutter's bar beside lines new since git's base (`[git] compare`).",
+          "default": "#9cf0c8",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "git_changed": {
+          "description": "The gutter's bar beside lines changed since git's base.",
+          "default": "#7cc8ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "git_deleted": {
+          "description": "The gutter's wedge where lines were deleted since git's base.",
+          "default": "#ff7a90",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "filler": {
+          "description": "The ~ shown on lines past the end of the file.",
+          "default": "#313946",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "status_bar_background": {
+          "description": "Status bar background.",
+          "default": "#070c17",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "status_bar_foreground": {
+          "description": "Status bar text.",
+          "default": "#93a8bf",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tab_bar_background": {
+          "description": "Tab bar background, behind the tabs.",
+          "default": "#070c17",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tab_foreground": {
+          "description": "Names on the tabs.",
+          "default": "#6d7682",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tab_hover_background": {
+          "description": "Background of a tab under the mouse.",
+          "default": "#121722",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tab_active_background": {
+          "description": "Background of the shown document's tab.",
+          "default": "#0b1220",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tab_active_foreground": {
+          "description": "The shown document's name on its tab.",
+          "default": "#dce9f5",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tab_active_underline": {
+          "description": "The line under the shown document's tab, in the window that has the\nfocus.",
+          "default": "#7cc8ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tab_inactive_underline": {
+          "description": "The line under the shown document's tab, in the other windows.",
+          "default": "#4a5260",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tab_bar_border": {
+          "description": "The line under the tab bar, which the shown tab cuts through.",
+          "default": "#161b27",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "accent": {
+          "description": "What is picked or being typed into: a dialog's highlighted answer,\nthe name field in the file tree, an entry copied there.",
+          "default": "#7cc8ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "overlay_background": {
+          "description": "Background of the command line and messages, which float over the\ntext.",
+          "default": "#121c2e",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "overlay_border": {
+          "description": "Border of the command line and messages.",
+          "default": "#375877",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "picker_selected": {
+          "description": "Background of the item a picker has selected.",
+          "default": "#1c3352",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "picker_match": {
+          "description": "The chars of a picker's items that match what was typed.",
+          "default": "#d6f1ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "picker_detail": {
+          "description": "What tells a picker's items apart, such as a document's directory.",
+          "default": "#778292",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "prompt_suggestion": {
+          "description": "The command line's faint completion, which `<Right>` takes.",
+          "default": "#636e7e",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "mode_text": {
+          "description": "Text on the mode badges.",
+          "default": "#070c17",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "error": {
+          "description": "Error messages.",
+          "default": "#ff7a90",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "diagnostic_error": {
+          "description": "A language server's errors: their underline, sign and message.",
+          "default": "#ff7a90",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "diagnostic_warning": {
+          "description": "A language server's warnings.",
+          "default": "#f2dc8c",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "diagnostic_info": {
+          "description": "A language server's information.",
+          "default": "#7cc8ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "diagnostic_hint": {
+          "description": "A language server's hints.",
+          "default": "#747e8a",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "inlay_hint": {
+          "description": "Inlay hints: the types and parameter names language servers add to\nlines.",
+          "default": "#697380",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "inlay_hint_background": {
+          "description": "The box behind an inlay hint.",
+          "default": "#181f2d",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "snippet_place": {
+          "description": "The outline of a snippet's places still to fill in.",
+          "default": "#5f6875",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "use_read": {
+          "description": "Behind the uses of the name at the cursor that read it.",
+          "default": "#222a37",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "use_write": {
+          "description": "Behind the uses that write it: assign it, declare it with a value.",
+          "default": "#3c3235",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "flash": {
+          "description": "Behind text just copied or pasted (Vim's `y` and `p`), for\n`[editor] flash` milliseconds.",
+          "default": "#2f4a4a",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "bracket_match": {
+          "description": "Behind the bracket at the cursor and its pair (`[editor]\nmatch_brackets`).",
+          "default": "#274058",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tree_background": {
+          "description": "Behind the file tree.",
+          "default": "#070c17",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tree_foreground": {
+          "description": "Names of files and folders in the file tree.",
+          "default": "#93a8bf",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tree_chevron": {
+          "description": "Folders' chevrons in the file tree.",
+          "default": "#676f7b",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tree_guide": {
+          "description": "The lines in the file tree that show how deep a row is.",
+          "default": "#1c222d",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tree_selected": {
+          "description": "Behind the file tree's selected row, while it has the focus.",
+          "default": "#274058",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "tree_current": {
+          "description": "Behind the row of the file the current window shows, while the\nfile tree doesn't have the focus.",
+          "default": "#181e29",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "git_modified": {
+          "description": "A name in the file tree changed since git's base (`[git] compare`),\nor a folder holding one.",
+          "default": "#7cc8ff",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "git_added_file": {
+          "description": "A name in the file tree new since git's base.",
+          "default": "#9cf0c8",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "git_untracked": {
+          "description": "A name in the file tree git doesn't track.",
+          "default": "#ffb38a",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "git_ignored": {
+          "description": "A name in the file tree git ignores.",
+          "default": "#525965",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "git_conflicted": {
+          "description": "A name in the file tree with a merge conflict.",
+          "default": "#ff7a90",
+          "allOf": [
+            {
+              "$ref": "#/definitions/Color"
+            }
+          ]
+        },
+        "mode": {
+          "description": "Mode badge colours, keyed by the mode names the editing engine uses\n(the Vim engine: normal, insert, visual, \"visual.line\", command). A\nname without an entry falls back to its parent (\"visual.line\" uses\n\"visual\"), and then to \"default\".",
+          "default": {
+            "command": "#f2dc8c",
+            "default": "#7cc8ff",
+            "insert": "#8ff0f0",
+            "normal": "#7cc8ff",
+            "visual": "#c4b2ff"
+          },
+          "allOf": [
+            {
+              "$ref": "#/definitions/ModeTheme"
+            }
+          ]
+        },
+        "syntax": {
+          "description": "Colours for tree-sitter highlight names. A name without an entry falls\nback to its parent (\"function.method\" uses \"function\"); names with no\ncolour at all use the foreground.",
+          "default": {
+            "attribute": "#c9b4ff",
+            "boolean": "#c9b4ff",
+            "character": "#a6efc8",
+            "comment": "#5d7590",
+            "constant": "#c9b4ff",
+            "constant.builtin": "#c9b4ff",
+            "constructor": "#eef5ff",
+            "embedded": "#dce9f5",
+            "escape": "#ffb3d1",
+            "function": "#8ff0f0",
+            "function.macro": "#ffb3d1",
+            "keyword": "#6fb8ff",
+            "label": "#ffb3d1",
+            "markup.heading": "#6fb8ff",
+            "markup.link": "#8ff0f0",
+            "markup.raw": "#a6efc8",
+            "module": "#eef5ff",
+            "namespace": "#eef5ff",
+            "number": "#c9b4ff",
+            "operator": "#8fb4d8",
+            "property": "#a4c8e6",
+            "punctuation": "#61789a",
+            "punctuation.bracket.rainbow.1": "#7cc8ff",
+            "punctuation.bracket.rainbow.2": "#c4b2ff",
+            "punctuation.bracket.rainbow.3": "#8ff0f0",
+            "punctuation.bracket.rainbow.4": "#eef5ff",
+            "punctuation.bracket.rainbow.5": "#9cf0c8",
+            "punctuation.bracket.rainbow.6": "#ffb3d1",
+            "punctuation.special": "#6fb8ff",
+            "string": "#a6efc8",
+            "string.escape": "#ffb3d1",
+            "string.special": "#ffb3d1",
+            "tag": "#6fb8ff",
+            "text.literal": "#a6efc8",
+            "text.reference": "#eef5ff",
+            "text.title": "#8ff0f0",
+            "text.uri": "#8ff0f0",
+            "type": "#eef5ff",
+            "variable.builtin": "#ff94ab",
+            "variable.parameter": "#cfe0f2"
+          },
+          "allOf": [
+            {
+              "$ref": "#/definitions/SyntaxTheme"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Color": {
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+    },
+    "ModeTheme": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Color"
+      },
+      "properties": {
+        "command": {
+          "$ref": "#/definitions/Color"
+        },
+        "default": {
+          "$ref": "#/definitions/Color"
+        },
+        "insert": {
+          "$ref": "#/definitions/Color"
+        },
+        "normal": {
+          "$ref": "#/definitions/Color"
+        },
+        "visual": {
+          "$ref": "#/definitions/Color"
+        },
+        "visual.line": {
+          "$ref": "#/definitions/Color"
+        },
+        "prompt": {
+          "$ref": "#/definitions/Color"
+        },
+        "goto": {
+          "$ref": "#/definitions/Color"
+        },
+        "view": {
+          "$ref": "#/definitions/Color"
+        },
+        "object": {
+          "$ref": "#/definitions/Color"
+        },
+        "user": {
+          "$ref": "#/definitions/Color"
+        }
+      }
+    },
+    "SyntaxTheme": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Color"
+      },
+      "properties": {
+        "attribute": {
+          "$ref": "#/definitions/Color"
+        },
+        "boolean": {
+          "$ref": "#/definitions/Color"
+        },
+        "character": {
+          "$ref": "#/definitions/Color"
+        },
+        "comment": {
+          "$ref": "#/definitions/Color"
+        },
+        "constant": {
+          "$ref": "#/definitions/Color"
+        },
+        "constant.builtin": {
+          "$ref": "#/definitions/Color"
+        },
+        "constructor": {
+          "$ref": "#/definitions/Color"
+        },
+        "embedded": {
+          "$ref": "#/definitions/Color"
+        },
+        "escape": {
+          "$ref": "#/definitions/Color"
+        },
+        "function": {
+          "$ref": "#/definitions/Color"
+        },
+        "function.macro": {
+          "$ref": "#/definitions/Color"
+        },
+        "keyword": {
+          "$ref": "#/definitions/Color"
+        },
+        "label": {
+          "$ref": "#/definitions/Color"
+        },
+        "markup.heading": {
+          "$ref": "#/definitions/Color"
+        },
+        "markup.link": {
+          "$ref": "#/definitions/Color"
+        },
+        "markup.raw": {
+          "$ref": "#/definitions/Color"
+        },
+        "module": {
+          "$ref": "#/definitions/Color"
+        },
+        "namespace": {
+          "$ref": "#/definitions/Color"
+        },
+        "number": {
+          "$ref": "#/definitions/Color"
+        },
+        "operator": {
+          "$ref": "#/definitions/Color"
+        },
+        "property": {
+          "$ref": "#/definitions/Color"
+        },
+        "punctuation": {
+          "$ref": "#/definitions/Color"
+        },
+        "punctuation.bracket.rainbow.1": {
+          "$ref": "#/definitions/Color"
+        },
+        "punctuation.bracket.rainbow.2": {
+          "$ref": "#/definitions/Color"
+        },
+        "punctuation.bracket.rainbow.3": {
+          "$ref": "#/definitions/Color"
+        },
+        "punctuation.bracket.rainbow.4": {
+          "$ref": "#/definitions/Color"
+        },
+        "punctuation.bracket.rainbow.5": {
+          "$ref": "#/definitions/Color"
+        },
+        "punctuation.bracket.rainbow.6": {
+          "$ref": "#/definitions/Color"
+        },
+        "punctuation.special": {
+          "$ref": "#/definitions/Color"
+        },
+        "string": {
+          "$ref": "#/definitions/Color"
+        },
+        "string.escape": {
+          "$ref": "#/definitions/Color"
+        },
+        "string.special": {
+          "$ref": "#/definitions/Color"
+        },
+        "tag": {
+          "$ref": "#/definitions/Color"
+        },
+        "text.literal": {
+          "$ref": "#/definitions/Color"
+        },
+        "text.reference": {
+          "$ref": "#/definitions/Color"
+        },
+        "text.title": {
+          "$ref": "#/definitions/Color"
+        },
+        "text.uri": {
+          "$ref": "#/definitions/Color"
+        },
+        "type": {
+          "$ref": "#/definitions/Color"
+        },
+        "variable.builtin": {
+          "$ref": "#/definitions/Color"
+        },
+        "variable.parameter": {
+          "$ref": "#/definitions/Color"
+        }
+      }
+    },
+    "VimClipboard": {
+      "type": "string",
+      "enum": [
+        "registers",
+        "system"
+      ]
+    },
+    "SearchSettings": {
+      "description": "How a search reads what is typed: an engine's `search` settings table,\nsuch as `[engine.vim.search]`. What it leaves out, the engine decides.",
+      "type": "object",
+      "properties": {
+        "syntax": {
+          "description": "\"regex\" reads Rust's regex syntax (https://docs.rs/regex/#syntax);\n\"literal\" finds the text as typed. Each engine has its default.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SearchSyntax"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "case": {
+          "description": "\"smart\" ignores case while the search is all lower case; or\n\"sensitive\", or \"ignore\". Each engine has its default.",
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SearchCase"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SearchSyntax": {
+      "description": "The words for [`floe_core::search::Syntax`] in config.",
+      "type": "string",
+      "enum": [
+        "regex",
+        "literal"
+      ]
+    },
+    "SearchCase": {
+      "description": "The words for [`floe_core::search::Case`] in config.",
+      "type": "string",
+      "enum": [
+        "smart",
+        "sensitive",
+        "ignore"
+      ]
+    },
+    "vim-bindings": {
+      "type": "object",
+      "description": "Keys in floe's key notation, which is Vim's (\"gg\", \"<C-s>\", \"<Space>\") mapped to bindings.",
+      "additionalProperties": {
+        "description": "An action or command name (fl --list-actions), or \"none\" to remove a default binding. Or: An ex command, such as \":w\".",
+        "anyOf": [
+          {
+            "enum": [
+              "move_left",
+              "move_right",
+              "move_up",
+              "move_down",
+              "word_forward",
+              "word_backward",
+              "word_end",
+              "big_word_forward",
+              "big_word_backward",
+              "big_word_end",
+              "line_start",
+              "first_non_blank",
+              "line_end",
+              "first_line",
+              "last_line",
+              "find_char",
+              "find_char_backward",
+              "till_char",
+              "till_char_backward",
+              "repeat_find",
+              "repeat_find_reverse",
+              "matching_bracket",
+              "paragraph_forward",
+              "paragraph_backward",
+              "half_page_down",
+              "half_page_up",
+              "page_down",
+              "page_up",
+              "search_next",
+              "search_previous",
+              "search_word_forward",
+              "search_word_backward",
+              "inner_word",
+              "around_word",
+              "inner_big_word",
+              "around_big_word",
+              "inner_paren",
+              "around_paren",
+              "inner_bracket",
+              "around_bracket",
+              "inner_brace",
+              "around_brace",
+              "inner_angle",
+              "around_angle",
+              "inner_double_quote",
+              "around_double_quote",
+              "inner_single_quote",
+              "around_single_quote",
+              "inner_backtick",
+              "around_backtick",
+              "delete",
+              "change",
+              "yank",
+              "indent",
+              "dedent",
+              "lowercase",
+              "uppercase",
+              "toggle_case",
+              "comment",
+              "normal_mode",
+              "insert_before",
+              "insert_after",
+              "insert_line_start",
+              "insert_line_end",
+              "open_below",
+              "open_above",
+              "visual_mode",
+              "visual_line_mode",
+              "swap_selection_anchor",
+              "command_mode",
+              "search_forward",
+              "search_backward",
+              "delete_char",
+              "delete_char_before",
+              "delete_to_line_end",
+              "change_to_line_end",
+              "yank_to_line_end",
+              "substitute_char",
+              "substitute_line",
+              "replace_char",
+              "join_lines",
+              "paste_after",
+              "paste_before",
+              "undo",
+              "redo",
+              "repeat_last_change",
+              "select_register",
+              "add_cursor_below",
+              "add_cursor_above",
+              "add_next_match",
+              "skip_match",
+              "remove_last_match",
+              "select_all_matches",
+              "scroll_cursor_center",
+              "scroll_cursor_top",
+              "scroll_cursor_bottom",
+              "scroll_line_down",
+              "scroll_line_up",
+              "insert_newline",
+              "delete_backward",
+              "delete_forward",
+              "insert_tab",
+              "delete_word_backward",
+              "delete_to_line_start",
+              "cmdline_execute",
+              "cmdline_backspace",
+              "cmdline_delete",
+              "cmdline_delete_word",
+              "cmdline_delete_to_start",
+              "cmdline_left",
+              "cmdline_right",
+              "cmdline_word_left",
+              "cmdline_word_right",
+              "cmdline_start",
+              "cmdline_end",
+              "cmdline_history_older",
+              "cmdline_history_newer",
+              "cmdline_insert_register",
+              "alternate_document",
+              "edit",
+              "clear_search_highlight",
+              "substitute",
+              "write",
+              "write_all",
+              "quit",
+              "quit_all",
+              "write_and_quit",
+              "write_all_and_quit",
+              "open_file",
+              "open_config",
+              "theme",
+              "command_line",
+              "reload_file",
+              "new_document",
+              "next_document",
+              "previous_document",
+              "switch_document",
+              "pick_file",
+              "search_in_folder",
+              "focus_tree",
+              "toggle_tree",
+              "open_parent_directory",
+              "close_document",
+              "watch_status",
+              "list_documents",
+              "split_right",
+              "split_down",
+              "close_window",
+              "only_window",
+              "focus_left",
+              "focus_down",
+              "focus_up",
+              "focus_right",
+              "focus_next_window",
+              "focus_previous_window",
+              "move_tab_left",
+              "move_tab_down",
+              "move_tab_up",
+              "move_tab_right",
+              "grow_window_height",
+              "shrink_window_height",
+              "grow_window_width",
+              "shrink_window_width",
+              "equalize_windows",
+              "goto_definition",
+              "goto_declaration",
+              "goto_type_definition",
+              "goto_implementation",
+              "find_references",
+              "document_symbols",
+              "workspace_symbols",
+              "rename_symbol",
+              "code_actions",
+              "format_document",
+              "format_selection",
+              "toggle_comment",
+              "complete",
+              "signature_help",
+              "toggle_inlay_hints",
+              "hover",
+              "jump_back",
+              "jump_forward",
+              "toggle_semantic_highlighting",
+              "toggle_rainbow_brackets",
+              "toggle_wrap",
+              "toggle_highlight_uses",
+              "next_use",
+              "previous_use",
+              "select_uses",
+              "next_diagnostic",
+              "previous_diagnostic",
+              "show_diagnostic",
+              "related_locations",
+              "restart_language_server",
+              "stop_language_server",
+              "language_server_log",
+              "none"
+            ]
+          },
+          {
+            "type": "string",
+            "pattern": "^:"
+          }
+        ]
+      }
+    },
+    "KakouneClipboard": {
+      "type": "string",
+      "enum": [
+        "registers",
+        "system"
+      ]
+    },
+    "kakoune-bindings": {
+      "type": "object",
+      "description": "Keys in floe's key notation, which is Vim's (\"gg\", \"<C-s>\", \"<Space>\") mapped to bindings.",
+      "additionalProperties": {
+        "description": "An action or command name (fl --list-actions), or \"none\" to remove a default binding.",
+        "anyOf": [
+          {
+            "enum": [
+              "move_left",
+              "extend_left",
+              "move_right",
+              "extend_right",
+              "move_up",
+              "extend_up",
+              "move_down",
+              "extend_down",
+              "select_word_start",
+              "extend_word_start",
+              "select_word_end",
+              "extend_word_end",
+              "select_word_backward",
+              "extend_word_backward",
+              "select_big_word_start",
+              "extend_big_word_start",
+              "select_big_word_end",
+              "extend_big_word_end",
+              "select_big_word_backward",
+              "extend_big_word_backward",
+              "select_to_char",
+              "extend_to_char",
+              "select_until_char",
+              "extend_until_char",
+              "select_to_char_backward",
+              "extend_to_char_backward",
+              "select_until_char_backward",
+              "extend_until_char_backward",
+              "select_line",
+              "trim_to_lines",
+              "select_all",
+              "reduce_to_cursor",
+              "flip_selections",
+              "ensure_forward",
+              "keep_primary",
+              "remove_primary",
+              "rotate_primary_forward",
+              "rotate_primary_backward",
+              "copy_selection_below",
+              "copy_selection_above",
+              "split_lines",
+              "select_matching",
+              "extend_matching",
+              "goto_line_start",
+              "goto_line_end",
+              "goto_first_non_blank",
+              "goto_first_line",
+              "goto_last_line",
+              "goto_text_end",
+              "goto_window_top",
+              "goto_window_center",
+              "goto_window_bottom",
+              "goto_last_change",
+              "view_center",
+              "view_top",
+              "view_bottom",
+              "scroll_down",
+              "scroll_up",
+              "yank",
+              "delete",
+              "delete_no_yank",
+              "change",
+              "change_no_yank",
+              "paste_after",
+              "paste_before",
+              "paste_all_after",
+              "paste_all_before",
+              "replace_with_yank",
+              "replace_all_with_yank",
+              "yank_to_clipboard",
+              "paste_from_clipboard_after",
+              "paste_from_clipboard_before",
+              "replace_from_clipboard",
+              "replace_char",
+              "to_upper",
+              "to_lower",
+              "swap_case",
+              "indent",
+              "dedent",
+              "join_lines",
+              "join_lines_select_spaces",
+              "insert_before",
+              "insert_after",
+              "insert_line_start",
+              "insert_line_end",
+              "open_below",
+              "open_above",
+              "add_line_below",
+              "add_line_above",
+              "undo",
+              "redo",
+              "repeat_insert",
+              "normal_mode",
+              "normal_once",
+              "command_line",
+              "delete_backward",
+              "delete_forward",
+              "insert_newline",
+              "insert_tab",
+              "insert_register",
+              "commit_undo_group",
+              "goto_mode",
+              "goto_mode_extend",
+              "view_mode",
+              "view_mode_lock",
+              "inner_object",
+              "around_object",
+              "select_to_object_start",
+              "select_to_object_end",
+              "extend_to_object_start",
+              "extend_to_object_end",
+              "select_to_inner_object_start",
+              "select_to_inner_object_end",
+              "extend_to_inner_object_start",
+              "extend_to_inner_object_end",
+              "object_word",
+              "object_big_word",
+              "object_sentence",
+              "object_paragraph",
+              "object_whitespace",
+              "object_indent",
+              "object_number",
+              "object_argument",
+              "object_parentheses",
+              "object_braces",
+              "object_brackets",
+              "object_angle_brackets",
+              "object_double_quotes",
+              "object_single_quotes",
+              "object_backticks",
+              "search",
+              "search_backward",
+              "search_extend",
+              "search_backward_extend",
+              "search_next",
+              "search_previous",
+              "search_next_add",
+              "search_previous_add",
+              "use_selection_as_search",
+              "use_selection_as_search_verbatim",
+              "select_matches",
+              "split_by_matches",
+              "keep_matching",
+              "keep_not_matching",
+              "prompt_validate",
+              "prompt_abandon",
+              "prompt_left",
+              "prompt_right",
+              "prompt_line_start",
+              "prompt_line_end",
+              "prompt_big_word_backward",
+              "prompt_big_word_forward",
+              "prompt_backspace",
+              "prompt_delete",
+              "prompt_delete_word",
+              "prompt_delete_to_start",
+              "prompt_history_older",
+              "prompt_history_newer",
+              "prompt_insert_register",
+              "user_mode",
+              "select_register",
+              "write",
+              "write_all",
+              "quit",
+              "quit_all",
+              "write_and_quit",
+              "write_all_and_quit",
+              "open_file",
+              "open_config",
+              "theme",
+              "command_line",
+              "reload_file",
+              "new_document",
+              "next_document",
+              "previous_document",
+              "switch_document",
+              "pick_file",
+              "search_in_folder",
+              "focus_tree",
+              "toggle_tree",
+              "open_parent_directory",
+              "close_document",
+              "watch_status",
+              "list_documents",
+              "split_right",
+              "split_down",
+              "close_window",
+              "only_window",
+              "focus_left",
+              "focus_down",
+              "focus_up",
+              "focus_right",
+              "focus_next_window",
+              "focus_previous_window",
+              "move_tab_left",
+              "move_tab_down",
+              "move_tab_up",
+              "move_tab_right",
+              "grow_window_height",
+              "shrink_window_height",
+              "grow_window_width",
+              "shrink_window_width",
+              "equalize_windows",
+              "goto_definition",
+              "goto_declaration",
+              "goto_type_definition",
+              "goto_implementation",
+              "find_references",
+              "document_symbols",
+              "workspace_symbols",
+              "rename_symbol",
+              "code_actions",
+              "format_document",
+              "format_selection",
+              "toggle_comment",
+              "complete",
+              "signature_help",
+              "toggle_inlay_hints",
+              "hover",
+              "jump_back",
+              "jump_forward",
+              "toggle_semantic_highlighting",
+              "toggle_rainbow_brackets",
+              "toggle_wrap",
+              "toggle_highlight_uses",
+              "next_use",
+              "previous_use",
+              "select_uses",
+              "next_diagnostic",
+              "previous_diagnostic",
+              "show_diagnostic",
+              "related_locations",
+              "restart_language_server",
+              "stop_language_server",
+              "language_server_log",
+              "none"
+            ]
+          }
+        ]
+      }
+    },
+    "plain-bindings": {
+      "type": "object",
+      "description": "Keys in floe's key notation, which is Vim's (\"gg\", \"<C-s>\", \"<Space>\") mapped to bindings.",
+      "additionalProperties": {
+        "description": "An action or command name (fl --list-actions), or \"none\" to remove a default binding.",
+        "anyOf": [
+          {
+            "enum": [
+              "left",
+              "right",
+              "up",
+              "down",
+              "word_left",
+              "word_right",
+              "line_start",
+              "line_end",
+              "page_up",
+              "page_down",
+              "document_start",
+              "document_end",
+              "select_left",
+              "select_right",
+              "select_up",
+              "select_down",
+              "select_word_left",
+              "select_word_right",
+              "select_line_start",
+              "select_line_end",
+              "select_page_up",
+              "select_page_down",
+              "select_document_start",
+              "select_document_end",
+              "newline",
+              "tab",
+              "delete_backward",
+              "delete_forward",
+              "delete_word_backward",
+              "undo",
+              "redo",
+              "select_all",
+              "copy",
+              "cut",
+              "paste",
+              "add_cursor_below",
+              "add_cursor_above",
+              "single_cursor",
+              "command_line",
+              "add_next_match",
+              "skip_match",
+              "remove_last_match",
+              "select_all_matches",
+              "find",
+              "find_next",
+              "find_previous",
+              "write",
+              "write_all",
+              "quit",
+              "quit_all",
+              "write_and_quit",
+              "write_all_and_quit",
+              "open_file",
+              "open_config",
+              "theme",
+              "command_line",
+              "reload_file",
+              "new_document",
+              "next_document",
+              "previous_document",
+              "switch_document",
+              "pick_file",
+              "search_in_folder",
+              "focus_tree",
+              "toggle_tree",
+              "open_parent_directory",
+              "close_document",
+              "watch_status",
+              "list_documents",
+              "split_right",
+              "split_down",
+              "close_window",
+              "only_window",
+              "focus_left",
+              "focus_down",
+              "focus_up",
+              "focus_right",
+              "focus_next_window",
+              "focus_previous_window",
+              "move_tab_left",
+              "move_tab_down",
+              "move_tab_up",
+              "move_tab_right",
+              "grow_window_height",
+              "shrink_window_height",
+              "grow_window_width",
+              "shrink_window_width",
+              "equalize_windows",
+              "goto_definition",
+              "goto_declaration",
+              "goto_type_definition",
+              "goto_implementation",
+              "find_references",
+              "document_symbols",
+              "workspace_symbols",
+              "rename_symbol",
+              "code_actions",
+              "format_document",
+              "format_selection",
+              "toggle_comment",
+              "complete",
+              "signature_help",
+              "toggle_inlay_hints",
+              "hover",
+              "jump_back",
+              "jump_forward",
+              "toggle_semantic_highlighting",
+              "toggle_rainbow_brackets",
+              "toggle_wrap",
+              "toggle_highlight_uses",
+              "next_use",
+              "previous_use",
+              "select_uses",
+              "next_diagnostic",
+              "previous_diagnostic",
+              "show_diagnostic",
+              "related_locations",
+              "restart_language_server",
+              "stop_language_server",
+              "language_server_log",
+              "none"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

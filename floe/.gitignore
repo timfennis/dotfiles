@@ -1,0 +1,6 @@
+# Backups written by `fl --sync-config` and manual edits
+*.bak
+config.toml.before-*
+
+# Compiled tree-sitter grammars (machine-specific binaries)
+grammars/

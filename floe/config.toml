@@ -1,0 +1,820 @@
+#:schema ./config.schema.json
+
+## floe configuration
+##
+## `fl --sync-config --write` keeps this file up to date: it adds new settings
+## and rewrites the lines starting with ## and the commented-out settings.
+## Your own settings and comments are kept. Uncomment a setting to change it.
+
+## The editing engine: how keys turn into edits. Each engine has a table
+## of its own, such as [engine.vim], for its settings and key bindings,
+## so changing `name` leaves the other engines' tables as they are.
+##
+## Key bindings go in [engine.<name>.keys.<table>], on top of the
+## engine's defaults. The tables depend on the engine: the Vim engine has
+## one per mode, such as [engine.vim.keys.normal], the Kakoune engine one
+## of single keys per mode or menu, such as [engine.kakoune.keys.user],
+## and the plain engine has [engine.plain.keys.edit]. The schema written by
+## `fl --sync-config --write` completes the table names.
+## Keys use floe's key notation, which is Vim's: "gg", "<C-s>", "<A-j>",
+## "<S-Left>", "<Space>", "<lt>", "<CR>". A value is an action or a
+## command by name (`fl --list-actions`), "none" to remove a default
+## binding, or a form the engine adds, like the Vim engine's ex
+## commands (":w"). For example:
+##
+##   [engine.vim.keys.normal]
+##   "<C-s>" = "write"
+##
+##   [engine.vim.keys.insert]
+##   "jk" = "normal_mode"
+[engine]
+
+## Which engine to use. The schema written by `fl --sync-config --write`
+## lists the ones this build has.
+# name = "vim"
+
+[engine.vim]
+clipboard = "system"
+
+[engine.vim.keys.normal]
+"<C-s>" = "write"
+
+[engine.vim.keys.insert]
+"<C-s>" = "write"
+
+## Editing behaviour.
+[editor]
+
+## Columns per tab stop and per indent level.
+# tab_width = 4
+
+## Indent with spaces rather than tab characters.
+# expand_tab = true
+
+## A new line copies the indentation of the line it was opened from.
+# auto_indent = true
+
+## Line numbers in the gutter. "hybrid" shows relative numbers, with the
+## absolute number on the cursor line.
+## One of: off, absolute, relative, hybrid
+# line_numbers = "hybrid"
+
+## Lines kept visible above and below the cursor.
+# scroll_off = 5
+
+## Highlight the line the cursor is on.
+# cursor_line = true
+
+## Wrap lines wider than the window onto the rows below, after a blank
+## where there is one, rather than scrolling sideways. Toggle Wrap turns
+## it off and on.
+wrap = false
+
+## Glide rather than jump when keys move the view (`<C-d>`, `zz`, a
+## search off screen) and when the mouse wheel turns a notch, in the
+## windows and the file tree. A jump of more than half a window glides
+## only its last half.
+# smooth_scroll = true
+
+## A bar at the top with a tab for each open document. "multiple" shows
+## it while more than one is open.
+## One of: never, always, multiple
+# tab_bar = "multiple"
+
+## Show the inlay hints language servers give: inferred types,
+## parameter names. Toggle Inlay Hints turns them off and on.
+# inlay_hints = true
+
+## Highlight the other uses of the name at the cursor, as language
+## servers find them. Toggle Highlight Uses turns it off and on.
+# highlight_uses = true
+
+## Colour names as language servers know them (a parameter, a
+## method, a mutable variable), over the syntax's colours. Toggle
+## Semantic Highlighting turns it off and on.
+# semantic_highlighting = true
+
+## How wide the file tree is, in columns. It shows beside the windows
+## whenever floe has a root folder (`fl .`); Toggle File Tree hides it.
+# tree_width = 30
+
+## Colour brackets by how deeply they are nested, in files with a
+## grammar. Toggle Rainbow Brackets turns it off and on.
+# rainbow_brackets = true
+
+## Mark the bracket at the cursor and its pair, at every cursor.
+# match_brackets = true
+
+## How long text flashes when it is copied or pasted (Vim's `y` and
+## `p`, `<C-c>` and `<C-v>` in the plain engine), in milliseconds; 0
+## doesn't flash it.
+# flash = 150
+
+## Diagnostics' messages on rows under their line: "hybrid" in full on
+## the lines with a cursor and as one-row pills on other lines with an
+## error or a warning; "cursor" only on the lines with a cursor; "all"
+## in full on every line (errors and warnings away from the cursors);
+## "off" for none.
+## One of: off, cursor, hybrid, all
+# diagnostics = "hybrid"
+
+## Flash where the cursor lands after a jump: Vim's `G`, `n` or `%`, go
+## to definition, a pick, another document shown. Only a jump further
+## than the window is high, and never paging (`<C-d>`) or a count.
+# cursor_jump_flash = true
+
+## Pickers: lists to filter by typing and pick from, such as the open
+## documents. They work the same in every engine.
+[picker]
+
+## Keys while a picker is open, on top of the defaults, the same for
+## every engine. A key (one, in floe's key notation) maps to an action:
+## next and previous (the match above and below the selected one, as the
+## list grows up from the query), next_page, previous_page, first,
+## accept, cancel, and for the query left, right, word_left,
+## word_right, start, end, backspace, delete, delete_word_before,
+## delete_to_start, paste, and insert_register (the next key names
+## the register). The command line uses them too. "none" removes a
+## default. Other keys without Ctrl or Alt type into the query. For
+## example:
+##
+##   [picker.keys]
+##   "<C-l>" = "accept"
+[picker.keys]
+
+## The editor's own keys, which work the same in every engine and come
+## before the engine's: the window keys.
+[keys]
+
+## Keys for the windows, on top of the defaults (Vim's: `<C-w>v`
+## splits right, `<C-w>h` moves left, `<C-w>ml` moves the tab right,
+## and so on), the same in every engine. They come before the
+## engine's keys, so a sequence bound here is never the engine's. A
+## key sequence, in floe's key notation, maps to one of the editor's
+## commands by name (`fl --list-actions`); "none" removes a default.
+## For example:
+##
+##   [keys.window]
+##   "<C-w>|" = "split_right"
+##   "<C-w>q" = "none"
+[keys.window]
+
+## The command line's commands, which `:` runs by name (and `<C-S-p>` in
+## the plain engine).
+[commands]
+
+## Your own short names for commands, to type at the command line: an
+## alias, and the command's name (`fl --list-actions` lists them). They
+## work in every engine, and come before the engine's own. For example:
+##
+##   [commands.aliases]
+##   wa = "write_all"
+##   nh = "clear_search_highlight"
+[commands.aliases]
+
+## The completion list: what could be typed at the cursor, from the
+## language servers and the words in the open documents.
+[completion]
+
+## Open the completion list while typing: after `min_chars` chars of a
+## word, or a char the language server names (`.` in Rust). Without
+## it, only Complete (`<C-Space>`) opens it.
+# auto = true
+
+## How many chars of a word open the list while typing.
+# min_chars = 2
+
+## Offer the words in the open documents too, after the language
+## server's suggestions.
+# words = true
+
+## Noticing files that change on disk as they change: open documents
+## reload (or warn, with unsaved changes), the file tree follows, and
+## so does this file. floe uses a share of the system's watches and
+## polls what doesn't fit.
+[watch]
+
+## Notice files changing on disk as they change. Off, floe looks only
+## when its window gets the focus back, when you switch to a document
+## and before writing one.
+# enabled = true
+
+## The share of the system's watches (`fs.inotify.max_user_watches`,
+## shared by every program you run) floe may use, from 0 to 1 (outside
+## that, the nearer end). What doesn't fit is polled.
+# budget_share = 0.25
+
+## The most watches floe uses, whatever the system allows.
+# max_watches = 65536
+
+## How often, in milliseconds, floe looks at a folder it can't watch
+## that holds an open document or the config file; no more often than
+## every 100 ms, whatever is set. A big folder is looked at less often.
+# poll_critical_ms = 1000
+
+## The same, for a folder the file tree shows.
+# poll_visible_ms = 2000
+
+## The same, for what a language server asked to watch.
+# poll_background_ms = 10000
+
+## How long, in milliseconds, a burst of changes must go quiet before
+## floe acts on it.
+# settle_ms = 50
+
+## The longest, in milliseconds, floe waits for a burst to go quiet;
+## never less than `settle_ms`.
+# max_delay_ms = 300
+
+## Showing what changed against git. floe runs the installed `git` to
+## read a repository's state, and never changes anything in it.
+[git]
+
+## Follow the git repositories that hold the open files and the folders
+## the file tree shows, to show what changed. Off, floe runs no git.
+# enabled = true
+
+## What changes are shown against: "head", the last commit (what you
+## changed since you committed, whether staged or not), or "index",
+## what is staged (what you haven't staged yet).
+## One of: head, index
+# compare = "head"
+
+## Languages, by name: which files are in each, the grammar that
+## highlights it and the language servers that serve it. These change
+## the built-in languages (`fl --list-languages`) or add new ones; a
+## setting left out keeps the built-in one's. For example:
+##
+##   [languages.rust]
+##   servers = ["rust-analyzer"]
+##
+##   [languages.andy-cpp]
+##   extensions = ["ndc"]
+
+[languages.andy-cpp]
+
+## File extensions, without the dot. Replaces the built-in ones: list
+## them too to add one.
+extensions = ["ndc"]
+
+## Exact file names, such as "Makefile".
+
+## The tree-sitter grammar that highlights it, by name
+## (`fl --list-languages` lists them). Unset: the language's own name.
+
+## The name language servers know it by. Unset: the language's own
+## name, or the usual one for a built-in language ("shellscript" for
+## bash).
+
+## The language servers that serve it, by their names in
+## [language_servers], in order: where several can do something, the
+## first one does.
+servers = ["ndc"]
+
+## Format a document with its language server before writing it. A
+## write waits a second at most for the formatting, then writes as it
+## is.
+
+## How Toggle Comment comments a line out: the line comment, such as
+## "//" or "#", or, for a language whose comments must be closed, the
+## opening and closing marks, such as ["<!--", "-->"]. "" for none.
+
+# PHP and Symfony: PHPantom for PHP itself, Symfony Language Tools for
+# what Symfony adds (services, routes, Twig, config), side by side.
+
+[languages.php]
+
+## File extensions, without the dot. Replaces the built-in ones: list
+## them too to add one.
+
+## Exact file names, such as "Makefile".
+
+## The tree-sitter grammar that highlights it, by name
+## (`fl --list-languages` lists them). Unset: the language's own name.
+
+## The name language servers know it by. Unset: the language's own
+## name, or the usual one for a built-in language ("shellscript" for
+## bash).
+
+## The language servers that serve it, by their names in
+## [language_servers], in order: where several can do something, the
+## first one does.
+servers = ["phpantom", "symfony"]
+
+## Format a document with its language server before writing it. A
+## write waits a second at most for the formatting, then writes as it
+## is.
+
+## How Toggle Comment comments a line out: the line comment, such as
+## "//" or "#", or, for a language whose comments must be closed, the
+## opening and closing marks, such as ["<!--", "-->"]. "" for none.
+
+[languages.twig]
+
+## File extensions, without the dot. Replaces the built-in ones: list
+## them too to add one.
+extensions = ["twig"]
+
+## Exact file names, such as "Makefile".
+
+## The tree-sitter grammar that highlights it, by name
+## (`fl --list-languages` lists them). Unset: the language's own name.
+
+## The name language servers know it by. Unset: the language's own
+## name, or the usual one for a built-in language ("shellscript" for
+## bash).
+
+## The language servers that serve it, by their names in
+## [language_servers], in order: where several can do something, the
+## first one does.
+servers = ["symfony"]
+
+## Format a document with its language server before writing it. A
+## write waits a second at most for the formatting, then writes as it
+## is.
+
+## How Toggle Comment comments a line out: the line comment, such as
+## "//" or "#", or, for a language whose comments must be closed, the
+## opening and closing marks, such as ["<!--", "-->"]. "" for none.
+
+[languages.yaml]
+
+## File extensions, without the dot. Replaces the built-in ones: list
+## them too to add one.
+
+## Exact file names, such as "Makefile".
+
+## The tree-sitter grammar that highlights it, by name
+## (`fl --list-languages` lists them). Unset: the language's own name.
+
+## The name language servers know it by. Unset: the language's own
+## name, or the usual one for a built-in language ("shellscript" for
+## bash).
+
+## The language servers that serve it, by their names in
+## [language_servers], in order: where several can do something, the
+## first one does.
+servers = ["symfony"]
+
+## Format a document with its language server before writing it. A
+## write waits a second at most for the formatting, then writes as it
+## is.
+
+## How Toggle Comment comments a line out: the line comment, such as
+## "//" or "#", or, for a language whose comments must be closed, the
+## opening and closing marks, such as ["<!--", "-->"]. "" for none.
+
+## Language servers by name, which floe starts for the documents in
+## languages whose `servers` name them, one per project root. None is
+## set up by default. For example:
+##
+##   [language_servers.rust-analyzer]
+##   command = "rust-analyzer"
+##   root_markers = ["Cargo.toml"]
+##
+##   [languages.rust]
+##   servers = ["rust-analyzer"]
+
+[language_servers.ndc]
+
+## The program to run: a name to find on the PATH, or a path.
+command = "ndc"
+
+## Its arguments.
+args = ["lsp", "--stdio"]
+
+## Files or directories that mark a project's root, such as
+## "Cargo.toml". A file's root is the outermost directory holding one,
+## within the git repository around it (the nearest one outside a
+## repository); without any, the file's own directory. One server runs
+## per root.
+root_markers = [".git"]
+
+## Settings the server asks for, by section, as its documentation
+## gives them. For example:
+##
+##   settings = { rust-analyzer = { check = { command = "clippy" } } }
+# settings = {}
+
+## Options the server takes when it starts (its initialization
+## options), as its documentation gives them.
+
+## Environment variables to run it with.
+[language_servers.ndc.environment]
+
+[language_servers.phpantom]
+
+## The program to run: a name to find on the PATH, or a path.
+command = "phpantom_lsp"
+
+## Its arguments.
+# args = []
+
+## Files or directories that mark a project's root, such as
+## "Cargo.toml". A file's root is the outermost directory holding one,
+## within the git repository around it (the nearest one outside a
+## repository); without any, the file's own directory. One server runs
+## per root.
+root_markers = ["composer.json"]
+
+## Settings the server asks for, by section, as its documentation
+## gives them. For example:
+##
+##   settings = { rust-analyzer = { check = { command = "clippy" } } }
+# settings = {}
+
+init_options = { workspaceTrusted = true }
+
+## Options the server takes when it starts (its initialization
+## options), as its documentation gives them.
+
+## Environment variables to run it with.
+[language_servers.phpantom.environment]
+
+[language_servers.symfony]
+
+## The program to run: a name to find on the PATH, or a path.
+command = "symfony-lsp"
+
+## Its arguments.
+# args = []
+
+## Files or directories that mark a project's root, such as
+## "Cargo.toml". A file's root is the outermost directory holding one,
+## within the git repository around it (the nearest one outside a
+## repository); without any, the file's own directory. One server runs
+## per root.
+root_markers = ["composer.json"]
+
+## Settings the server asks for, by section, as its documentation
+## gives them. For example:
+##
+##   settings = { rust-analyzer = { check = { command = "clippy" } } }
+# settings = {}
+
+## Options the server takes when it starts (its initialization
+## options), as its documentation gives them.
+init_options = { workspaceTrust = true }
+
+## Environment variables to run it with.
+[language_servers.symfony.environment]
+
+## The file tree beside the windows, which shows whenever floe has a
+## root folder (`fl .`). Each tree has a table of its own for its key
+## bindings, [tree.<name>.keys], on top of its defaults: single keys
+## in floe's key notation, each an action of the tree's, an editor
+## command (`fl --list-actions`) or "none". For example:
+##
+##   [tree.explorer.keys]
+##   "o" = "toggle"
+##   "<C-p>" = "pick_file"
+[tree]
+
+## Which file tree to use. The schema lists the ones this build has.
+# name = "explorer"
+
+## The fonts: a monospace one for the text, and one for the tabs and
+## status bar.
+[font]
+
+## An installed font family for the text. Unset uses the system's
+## monospace font.
+family = "Hack"
+
+## Font size in pixels.
+size = 14.0
+
+## Line height as a multiple of the font size.
+# line_height = 1.4
+
+## An installed font family for the tabs and status bar. Unset uses
+## Inter, which comes with floe.
+# ui_family = "Noto Sans"
+
+## Size of the tabs' and status bar's font in pixels.
+# ui_size = 13.0
+
+## How the text cursor is drawn and moves. Its shape is the engine's,
+## for its mode.
+[cursor]
+
+## How wide the bar cursor is, in pixels (Vim's insert mode, the plain
+## engine). It stays inside its cell.
+# bar_width = 2.0
+
+## How high the underline cursor is, in pixels (Vim's, while an
+## operator waits for its motion). It stays inside its cell.
+# underline_height = 2.0
+
+## Blink the cursor while keys go to it: solid again at every key, and
+## for good after 10 seconds without one.
+# blink = true
+
+## Glide the cursor to where it moves, rather than jump: every cursor,
+## the next cell along a row (typing) excepted.
+# glide = true
+
+## While it glides, the cursor smears behind its leading edge, as
+## Neovide's does.
+# trail = true
+
+## Scrolling with the mouse wheel and the touchpad, in the windows,
+## the file tree and the tab bars.
+[scroll]
+
+## Rows scrolled per mouse-wheel notch, gliding in over a few frames.
+# lines = 3
+
+## How far the touchpad scrolls for how far the fingers move: 1 moves
+## the text as far as the fingers, 2 twice as far.
+speed = 2.5
+
+## The window.
+[window]
+
+## Initial width in pixels.
+# width = 1000.0
+
+## Initial height in pixels.
+# height = 700.0
+
+## Space between the window edge and the text, in pixels.
+# padding = 6.0
+
+## Tree-sitter syntax highlighting. `fl --list-languages` lists the
+## languages and their grammars.
+[syntax]
+
+## Highlight syntax with tree-sitter.
+# enabled = true
+
+## Grammars compiled to shared libraries somewhere other than
+## grammars/<name>.so in the config directory, by name. A path is
+## relative to the config directory unless absolute or starting with
+## "~/". A grammar needs a highlight query at
+## queries/<name>/highlights.scm, and a language that uses it, for
+## example:
+##
+##   [syntax.grammars]
+##   andy-cpp = "~/src/andy-cpp/grammar.so"
+##
+##   [languages.andy-cpp]
+##   extensions = ["ndc"]
+[syntax.grammars]
+
+## Colours, written "#rrggbb" or "#rrggbbaa".
+[theme]
+
+## The theme to start from: a built-in one (`fl --list-themes` lists
+## them) or one of your own, `themes/<name>.toml` in this file's
+## folder, which holds this table's keys. The other keys here change
+## its colours one by one. `:theme <name>` switches to another until
+## floe quits.
+name = "afterglow"
+
+## Editor background.
+# background = "#0b1220"
+
+## Text without a syntax colour.
+# foreground = "#dce9f5"
+
+## The primary cursor. Its shape (block, bar, underline) is up to the
+## editing engine and its mode.
+# cursor = "#d6f1ff"
+
+## Every other cursor, when there are several.
+# cursor_secondary = "#8598a6"
+
+## The glow where the cursor lands after a jump.
+# cursor_flash = "#d6f1ff"
+
+## Text under a block cursor whose syntax colour doesn't read on the
+## cursor (a contrast under 3:1), and text with no syntax colour.
+# cursor_text = "#0b1220"
+
+## Background of the cursor line, when editor.cursor_line is on.
+# cursor_line = "#141c2a"
+
+## Background of the primary selection.
+# selection = "#1c3352"
+
+## Background of every other selection.
+# selection_secondary = "#162740"
+
+## Background of the search's matches.
+# search_match = "#3e3e38"
+
+## Background of the match the primary cursor is on.
+# search_current = "#6c674d"
+
+## Line numbers.
+# gutter = "#464e5c"
+
+## The cursor line's number.
+# gutter_active = "#7cc8ff"
+
+## The gutter's bar beside lines new since git's base (`[git] compare`).
+# git_added = "#9cf0c8"
+
+## The gutter's bar beside lines changed since git's base.
+# git_changed = "#7cc8ff"
+
+## The gutter's wedge where lines were deleted since git's base.
+# git_deleted = "#ff7a90"
+
+## The ~ shown on lines past the end of the file.
+# filler = "#313946"
+
+## Status bar background.
+# status_bar_background = "#070c17"
+
+## Status bar text.
+# status_bar_foreground = "#93a8bf"
+
+## Tab bar background, behind the tabs.
+# tab_bar_background = "#070c17"
+
+## Names on the tabs.
+# tab_foreground = "#6d7682"
+
+## Background of a tab under the mouse.
+# tab_hover_background = "#121722"
+
+## Background of the shown document's tab.
+# tab_active_background = "#0b1220"
+
+## The shown document's name on its tab.
+# tab_active_foreground = "#dce9f5"
+
+## The line under the shown document's tab, in the window that has the
+## focus.
+# tab_active_underline = "#7cc8ff"
+
+## The line under the shown document's tab, in the other windows.
+# tab_inactive_underline = "#4a5260"
+
+## The line under the tab bar, which the shown tab cuts through.
+# tab_bar_border = "#161b27"
+
+## What is picked or being typed into: a dialog's highlighted answer,
+## the name field in the file tree, an entry copied there.
+# accent = "#7cc8ff"
+
+## Background of the command line and messages, which float over the
+## text.
+# overlay_background = "#121c2e"
+
+## Border of the command line and messages.
+# overlay_border = "#375877"
+
+## Background of the item a picker has selected.
+# picker_selected = "#1c3352"
+
+## The chars of a picker's items that match what was typed.
+# picker_match = "#d6f1ff"
+
+## What tells a picker's items apart, such as a document's directory.
+# picker_detail = "#778292"
+
+## The command line's faint completion, which `<Right>` takes.
+# prompt_suggestion = "#636e7e"
+
+## Text on the mode badges.
+# mode_text = "#070c17"
+
+## Error messages.
+# error = "#ff7a90"
+
+## A language server's errors: their underline, sign and message.
+# diagnostic_error = "#ff7a90"
+
+## A language server's warnings.
+# diagnostic_warning = "#f2dc8c"
+
+## A language server's information.
+# diagnostic_info = "#7cc8ff"
+
+## A language server's hints.
+# diagnostic_hint = "#747e8a"
+
+## Inlay hints: the types and parameter names language servers add to
+## lines.
+# inlay_hint = "#697380"
+
+## The box behind an inlay hint.
+# inlay_hint_background = "#181f2d"
+
+## The outline of a snippet's places still to fill in.
+# snippet_place = "#5f6875"
+
+## Behind the uses of the name at the cursor that read it.
+# use_read = "#222a37"
+
+## Behind the uses that write it: assign it, declare it with a value.
+# use_write = "#3c3235"
+
+## Behind text just copied or pasted (Vim's `y` and `p`), for
+## `[editor] flash` milliseconds.
+# flash = "#2f4a4a"
+
+## Behind the bracket at the cursor and its pair (`[editor]
+## match_brackets`).
+# bracket_match = "#274058"
+
+## Behind the file tree.
+# tree_background = "#070c17"
+
+## Names of files and folders in the file tree.
+# tree_foreground = "#93a8bf"
+
+## Folders' chevrons in the file tree.
+# tree_chevron = "#676f7b"
+
+## The lines in the file tree that show how deep a row is.
+# tree_guide = "#1c222d"
+
+## Behind the file tree's selected row, while it has the focus.
+# tree_selected = "#274058"
+
+## Behind the row of the file the current window shows, while the
+## file tree doesn't have the focus.
+# tree_current = "#181e29"
+
+## A name in the file tree changed since git's base (`[git] compare`),
+## or a folder holding one.
+# git_modified = "#7cc8ff"
+
+## A name in the file tree new since git's base.
+# git_added_file = "#9cf0c8"
+
+## A name in the file tree git doesn't track.
+# git_untracked = "#ffb38a"
+
+## A name in the file tree git ignores.
+# git_ignored = "#525965"
+
+## A name in the file tree with a merge conflict.
+# git_conflicted = "#ff7a90"
+
+## Mode badge colours, keyed by the mode names the editing engine uses
+## (the Vim engine: normal, insert, visual, "visual.line", command). A
+## name without an entry falls back to its parent ("visual.line" uses
+## "visual"), and then to "default".
+[theme.mode]
+# command = "#f2dc8c"
+# default = "#7cc8ff"
+# insert = "#8ff0f0"
+# normal = "#7cc8ff"
+# visual = "#c4b2ff"
+
+# statusline_background = "#242730"
+# statusline_foreground = "#a9b0be"
+# mode_normal = "#7daee8"
+# mode_insert = "#98c379"
+# mode_visual = "#c68fe0"
+# mode_command = "#e8c07d"
+
+## Colours for tree-sitter highlight names. A name without an entry falls
+## back to its parent ("function.method" uses "function"); names with no
+## colour at all use the foreground.
+[theme.syntax]
+# attribute = "#c9b4ff"
+# boolean = "#c9b4ff"
+# character = "#a6efc8"
+# comment = "#5d7590"
+# constant = "#c9b4ff"
+# "constant.builtin" = "#c9b4ff"
+# constructor = "#eef5ff"
+# embedded = "#dce9f5"
+# escape = "#ffb3d1"
+# function = "#8ff0f0"
+# "function.macro" = "#ffb3d1"
+# keyword = "#6fb8ff"
+# label = "#ffb3d1"
+# "markup.heading" = "#6fb8ff"
+# "markup.link" = "#8ff0f0"
+# "markup.raw" = "#a6efc8"
+# module = "#eef5ff"
+# namespace = "#eef5ff"
+# number = "#c9b4ff"
+# operator = "#8fb4d8"
+# property = "#a4c8e6"
+# punctuation = "#61789a"
+# "punctuation.bracket.rainbow.1" = "#7cc8ff"
+# "punctuation.bracket.rainbow.2" = "#c4b2ff"
+# "punctuation.bracket.rainbow.3" = "#8ff0f0"
+# "punctuation.bracket.rainbow.4" = "#eef5ff"
+# "punctuation.bracket.rainbow.5" = "#9cf0c8"
+# "punctuation.bracket.rainbow.6" = "#ffb3d1"
+# "punctuation.special" = "#6fb8ff"
+# string = "#a6efc8"
+# "string.escape" = "#ffb3d1"
+# "string.special" = "#ffb3d1"
+# tag = "#6fb8ff"
+# "text.literal" = "#a6efc8"
+# "text.reference" = "#eef5ff"
+# "text.title" = "#8ff0f0"
+# "text.uri" = "#8ff0f0"
+# type = "#eef5ff"
+# "variable.builtin" = "#ff94ab"
+# "variable.parameter" = "#cfe0f2"
